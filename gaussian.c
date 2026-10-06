@@ -1,4 +1,5 @@
 #include "gaussian.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
 
@@ -94,6 +95,7 @@ static void back_substitution(double *beta, const double* aug_mat, int p) {
  * ---------------------------------------------------------------------- */
 void gaussian_elimination_solve(const double *XtX, const double *Xty,
                                 double *beta, int p) { 
+   printf("Using Gauss Elimination solver:\n");                                                            
    double* aug_mat = (double *) malloc(p * (p + 1) * sizeof(double));
    
    populate_augmentation_matrix(aug_mat, XtX, Xty, p);
@@ -134,6 +136,7 @@ static void populate_ans_rre(double *beta, const double* aug_mat, int p) {
 
 void gauss_jordan_solve(const double *XtX, const double *Xty,
                         double *beta, int p) {
+   printf("Using Gauss-Jordan solver:\n");                           
    double* aug_mat = (double *) malloc(p * (p + 1) * sizeof(double));
    
    populate_augmentation_matrix(aug_mat, XtX, Xty, p);

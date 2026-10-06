@@ -19,7 +19,7 @@
  *   gcc -O0 -std=c11 -o linreg linreg_skeleton.c -lm
  *
  * Usage:
- *   ./linreg N p [seed]
+ *   ./linreg N p [seed] [noise_std] [solver]
  *   e.g. ./linreg 20000 50
  * ==========================================================================*/
 
@@ -86,7 +86,7 @@ static void check_solution(const double *beta, const double *beta_true, int p) {
  * ---------------------------------------------------------------------- */
 int main(int argc, char **argv) {
   if (argc < 3) {
-    fprintf(stderr, "Usage: %s N p [seed] [noise_std]\n", argv[0]);
+    fprintf(stderr, "Usage: %s N p [seed] [noise_std] [solver]\n", argv[0]);
     return 1;
   }
 
@@ -94,6 +94,12 @@ int main(int argc, char **argv) {
   int p = atoi(argv[2]);
   unsigned int seed = (argc > 3) ? (unsigned int)atoi(argv[3]) : 42u;
   double noise_std = (argc > 4) ? atof(argv[4]) : 0.5;
+  const char *solver = (argc > 5) ? argv[5] : "gaussian_elim";
+  int use_gauss_jordan = strcmp(solver, "gauss_jordan") == 0;
+  if (!use_gauss_jordan && strcmp(solver, "gaussian_elim") != 0) {
+    fprintf(stderr, "Unknown solver: %s (expected gaussian_elim or gauss_jordan)\n", solver);
+    return 1;
+  }
 
   printf("Config: N=%d p=%d seed=%u noise_std=%.3f\n", N, p, seed, noise_std);
 
@@ -123,7 +129,11 @@ int main(int argc, char **argv) {
   compute_Xty(X, y, Xty, N, p);
   timestamp(&t2);
 
-  gaussian_elimination_solve(XtX, Xty, beta, p);
+  if (use_gauss_jordan) {
+    gauss_jordan_solve(XtX, Xty, beta, p);
+  } else {
+    gaussian_elimination_solve(XtX, Xty, beta, p);
+  }
   timestamp(&t3);
 
   check_solution(beta, beta_true, p);
