@@ -1,8 +1,22 @@
 #include "gaussian.h"
 #include <stdlib.h>
 #include <math.h>
- 
-void swap_mat_rows(double* matrix, int row1, int row2, int num_cols) {
+
+
+static void populate_augmentation_matrix(double* aug_mat, const double *XtX, 
+                                  const double *Xty, int p) {
+   for (int i = 0; i < p; ++i) {
+      for (int j =0; j < (p + 1); ++j) {
+         if (j < p) {
+            aug_mat[i * (p + 1) + j] = XtX[i * p + j];
+         } else {
+            aug_mat[i * (p + 1) + j] = Xty[i];
+         }
+      }
+   } 
+}
+
+static void swap_mat_rows(double* matrix, int row1, int row2, int num_cols) {
    for (int col = 0; col < num_cols; ++col) {
       double temp = matrix[row1 * (num_cols) + col];
       matrix[row1 * (num_cols) + col] = matrix[row2 * (num_cols) + col];
@@ -10,21 +24,26 @@ void swap_mat_rows(double* matrix, int row1, int row2, int num_cols) {
    }
 }
 
-void forward_elimination(double* aug_mat, int p) {
-   for (int col = 0; col < p; ++col) {
-      double col_max = fabs(aug_mat[col * (p + 1) + col]); 
-      int max_idx = col;
-      for (int row = (col + 1); row < p; ++row) {
-         double curr = fabs(aug_mat[row * (p + 1) + col]);
-         if (curr > col_max) {
-            col_max = curr;
-            max_idx = row;
-         }
+static void swap_rows_for_pivot(double* aug_mat, int col, int p) {
+   double col_max = fabs(aug_mat[col * (p + 1) + col]); 
+   int max_idx = col;
+   for (int row = (col + 1); row < p; ++row) {
+      double curr = fabs(aug_mat[row * (p + 1) + col]);
+      if (curr > col_max) {
+         col_max = curr;
+         max_idx = row;
       }
+   }
+   
+   // Skipping singular matrix handling for now
+   
+   swap_mat_rows(aug_mat, col, max_idx, (p + 1));
+}
 
-      // Skipping singular matrix handling for now
-
-      swap_mat_rows(aug_mat, col, max_idx, (p + 1));
+static void forward_elimination(double* aug_mat, int p) {
+   for (int col = 0; col < p; ++col) {
+      
+      swap_rows_for_pivot(aug_mat, col, p);
 
       double pivot_val = aug_mat[col * (p + 1) + col];
       for (int row = (col + 1); row < p; ++row) {
@@ -36,7 +55,7 @@ void forward_elimination(double* aug_mat, int p) {
    }
 }
 
-void back_substitution(double *beta, const double* aug_mat, int p) {
+static void back_substitution(double *beta, const double* aug_mat, int p) {
    for (int row = p-1; row >= 0; --row) {
       beta[row] = aug_mat[row * (p + 1) + p];
       for(int col = p-1; col > row; --col) {
@@ -74,22 +93,54 @@ void back_substitution(double *beta, const double* aug_mat, int p) {
  * beta : p (output, caller-allocated)
  * ---------------------------------------------------------------------- */
 void gaussian_elimination_solve(const double *XtX, const double *Xty,
-                                double *beta, int p) {
-   
+                                double *beta, int p) { 
    double* aug_mat = (double *) malloc(p * (p + 1) * sizeof(double));
-   for (int i = 0; i < p; ++i) {
-      for (int j =0; j < (p + 1); ++j) {
-         if (j < p) {
-            aug_mat[i * (p + 1) + j] = XtX[i * p + j];
-         } else {
-            aug_mat[i * (p + 1) + j] = Xty[i];
-         }
-      }
-   } 
+   
+   populate_augmentation_matrix(aug_mat, XtX, Xty, p);
 
    forward_elimination(aug_mat, p);
 
    back_substitution(beta, aug_mat, p);
+
+   free(aug_mat);
+}
+
+static void reduced_row_echelon(double* aug_mat, int p) {
+   for (int col = 0; col < p; ++col) {
+      swap_rows_for_pivot(aug_mat, col, p);
+
+      double pivot_val = aug_mat[col * (p + 1) + col];
+      for (int row = 0; row < p; ++row) {
+         if(row != col) {
+            double elem_val = aug_mat[row * (p + 1) + col];
+            for(int j = col; j < (p + 1); ++j) {
+               aug_mat[row * (p + 1) + j] -= (elem_val * aug_mat[col * (p + 1) + j] / pivot_val);  
+            }
+         }
+      }
+      
+      for (int currCol = col; currCol < (p + 1); ++currCol) {
+         aug_mat[col * (p + 1) + currCol] /= pivot_val;
+      }
+   }
+}
+
+static void populate_ans_rre(double *beta, const double* aug_mat, int p) {
+   for (int row = 0; row < p; ++row) {
+      beta[row] = aug_mat[row * (p + 1) + p];
+   }
+}
+
+
+void gauss_jordan_solve(const double *XtX, const double *Xty,
+                        double *beta, int p) {
+   double* aug_mat = (double *) malloc(p * (p + 1) * sizeof(double));
+   
+   populate_augmentation_matrix(aug_mat, XtX, Xty, p);
+
+   reduced_row_echelon(aug_mat, p);
+
+   populate_ans_rre(beta, aug_mat, p);
 
    free(aug_mat);
 }
