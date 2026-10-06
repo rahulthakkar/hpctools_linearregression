@@ -1,7 +1,7 @@
 #include "gemm.h"
 
 /* -------------------------------------------------------------------------
- * TODO (STUDENT): compute_XtX
+ * compute_XtX
  *
  * Compute XtX = X^T * X, where:
  *   X   is N x p (row-major): X[i*p + j] is element (i,j)
@@ -13,6 +13,30 @@
  * ---------------------------------------------------------------------- */
 void compute_XtX(const double X[], double XtX[], int N, int p) {
 
-  /* TODO: implement XtX = X^T * X here. */
-
+  for (int i = 0; i < p ; ++i) {
+    for (int j = i; j < p; ++j) {
+      double acc = 0.0;
+      for(int k = 0; k < N; ++k) {
+        //XtX[i][j] is dot product between ith and jth col of X
+        acc += X[k * p + i] * X[k * p + j];
+      }
+      XtX[i * p + j] = acc;
+      XtX[j * p + i] = acc; // diagonal is written twice, but not too much overhead
+    }
+  }
 }
+
+
+// #include <stdio.h>
+// int main() {
+//   double X[16] = {1, -1, -1, -1, -1, 1, 1, 1, 1, 2, -1, 1, -1, -1, -1, -1};
+//   double XtX[16] = {0};
+//   compute_XtX(X, XtX, 4, 4);
+//   for (int i = 0; i < 4 ; ++i) {
+//     for (int j = 0; j < 4; ++j) {
+//       printf("%f ", XtX[i * 4 + j]);
+//     }
+//     printf("\n");
+//   }
+//   return 0;
+// }
