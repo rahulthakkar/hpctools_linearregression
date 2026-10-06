@@ -139,7 +139,10 @@ int main(int argc, char **argv) {
   check_solution(beta, beta_true, p);
 
   // Print times:
-  // printf("Time taken by ...: %.2f s\n", diff_seconds(&t1, &t0));
+  printf("Time taken by compute XtX: %.2f ms\n", diff_milli(&t0, &t1));
+  printf("Time taken by compute Xty: %.2f ms\n", diff_milli(&t1, &t2));
+  printf("Time taken run the solver: %.2f ms\n", diff_milli(&t2, &t3));
+  printf("Total solution time: %.2f ms\n", diff_milli(&t0, &t3));
 
   free(X);
   free(beta_true);

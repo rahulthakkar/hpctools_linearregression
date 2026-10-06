@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -std=c17 -Wall -Wextra -O2 -MMD -MP
+CFLAGS = -std=c17 -Wall -Wextra -MMD -MP
 LDLIBS = -lm
 CPPFLAGS = -D_XOPEN_SOURCE=700
 
