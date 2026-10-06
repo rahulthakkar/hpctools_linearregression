@@ -25,18 +25,3 @@ void compute_XtX(const double X[], double XtX[], int N, int p) {
     }
   }
 }
-
-
-// #include <stdio.h>
-// int main() {
-//   double X[16] = {1, -1, -1, -1, -1, 1, 1, 1, 1, 2, -1, 1, -1, -1, -1, -1};
-//   double XtX[16] = {0};
-//   compute_XtX(X, XtX, 4, 4);
-//   for (int i = 0; i < 4 ; ++i) {
-//     for (int j = 0; j < 4; ++j) {
-//       printf("%f ", XtX[i * 4 + j]);
-//     }
-//     printf("\n");
-//   }
-//   return 0;
-// }
