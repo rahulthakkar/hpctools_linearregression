@@ -1,2 +1,3 @@
-void compute_Xty(const double X[], const double y[], double Xty[],
-                 int N, int p);
+/* Xty must occupy storage separate from X and y. */
+void compute_Xty(const double X[restrict], const double y[restrict],
+                 double Xty[restrict], int N, int p);

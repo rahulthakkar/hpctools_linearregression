@@ -1,1 +1,2 @@
-void compute_XtX(const double X[], double XtX[], int N, int p);
+/* X and XtX must occupy separate storage. */
+void compute_XtX(const double X[restrict], double XtX[restrict], int N, int p);

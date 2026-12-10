@@ -8,8 +8,8 @@
  *
  *   Xty[i] = sum over j=0..N-1 of X[j][i] * y[j]
  * ---------------------------------------------------------------------- */
-void compute_Xty(const double X[], const double y[], double Xty[],
-                 int N, int p) {
+void compute_Xty(const double X[restrict], const double y[restrict],
+                 double Xty[restrict], int N, int p) {
 
   for (int i = 0; i < p; ++i) {
     double acc = 0.0;

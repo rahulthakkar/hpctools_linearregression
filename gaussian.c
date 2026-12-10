@@ -4,8 +4,9 @@
 #include <math.h>
 
 
-static void populate_augmentation_matrix(double* aug_mat, const double *XtX, 
-                                  const double *Xty, int p) {
+static void populate_augmentation_matrix(double *restrict aug_mat,
+                                         const double *restrict XtX,
+                                         const double *restrict Xty, int p) {
    for (int i = 0; i < p; ++i) {
       for (int j =0; j < (p + 1); ++j) {
          if (j < p) {
@@ -42,21 +43,25 @@ static void swap_rows_for_pivot(double* aug_mat, int col, int p) {
 }
 
 static void forward_elimination(double* aug_mat, int p) {
+   const int width = p + 1;
    for (int col = 0; col < p; ++col) {
       
       swap_rows_for_pivot(aug_mat, col, p);
 
-      double pivot_val = aug_mat[col * (p + 1) + col];
+      const double *const pivot_row = aug_mat + (size_t)col * width;
+      const double pivot_val = pivot_row[col];
       for (int row = (col + 1); row < p; ++row) {
-         double factor = aug_mat[row * (p + 1) + col] / pivot_val;
-         for(int j = col; j < (p + 1); ++j) {
-            aug_mat[row * (p + 1) + j] -= factor * aug_mat[col * (p + 1) + j];
+         double *const restrict target_row = aug_mat + (size_t)row * width;
+         const double factor = target_row[col] / pivot_val;
+         for (int j = col; j < width; ++j) {
+            target_row[j] -= factor * pivot_row[j];
          }
       }
    }
 }
 
-static void back_substitution(double *beta, const double* aug_mat, int p) {
+static void back_substitution(double *restrict beta,
+                              const double *restrict aug_mat, int p) {
    for (int row = p-1; row >= 0; --row) {
       beta[row] = aug_mat[row * (p + 1) + p];
       for(int col = p-1; col > row; --col) {
@@ -96,7 +101,7 @@ static void back_substitution(double *beta, const double* aug_mat, int p) {
 void gaussian_elimination_solve(const double *XtX, const double *Xty,
                                 double *beta, int p) { 
    printf("Using Gauss Elimination solver:\n");                                                            
-   double* aug_mat = (double *) malloc(p * (p + 1) * sizeof(double));
+   double *const aug_mat = malloc((size_t)p * (p + 1) * sizeof(double));
    
    populate_augmentation_matrix(aug_mat, XtX, Xty, p);
 

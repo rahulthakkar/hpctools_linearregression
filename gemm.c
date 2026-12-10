@@ -13,7 +13,7 @@
  * k runs through the shared dimension. Each k tile is reused across
  * all output rows.
  * ---------------------------------------------------------------------- */
-void compute_XtX(const double X[], double XtX[], int N, int p) {
+void compute_XtX(const double X[restrict], double XtX[restrict], int N, int p) {
   const int tile_rows = 16;
 
   for (int i = 0; i < p; ++i) {

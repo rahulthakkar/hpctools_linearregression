@@ -42,10 +42,10 @@
  *   beta_true  : p, entries ~ Uniform(-5, 5)
  *   y          : N,  y = X * beta_true + noise, noise ~ N(0, noise_std^2)
  *
- * All arrays are caller-allocated.
+ * All arrays are caller-allocated and use separate storage.
  * ---------------------------------------------------------------------- */
-void generate_data(double *X, double *beta_true, double *y,
-                   int N, int p, double noise_std) {
+void generate_data(double *restrict X, double *restrict beta_true,
+                   double *restrict y, int N, int p, double noise_std) {
   for (int j = 0; j < p; j++) {
     beta_true[j] = -5.0 + 10.0 * rng_uniform();
   }
@@ -94,7 +94,7 @@ int main(int argc, char **argv) {
   int p = atoi(argv[2]);
   unsigned int seed = (argc > 3) ? (unsigned int)atoi(argv[3]) : 42u;
   double noise_std = (argc > 4) ? atof(argv[4]) : 0.5;
-  const char *solver = (argc > 5) ? argv[5] : "gaussian_elim";
+  const char *const solver = (argc > 5) ? argv[5] : "gaussian_elim";
   int use_gauss_jordan = strcmp(solver, "gauss_jordan") == 0;
   if (!use_gauss_jordan && strcmp(solver, "gaussian_elim") != 0) {
     fprintf(stderr, "Unknown solver: %s (expected gaussian_elim or gauss_jordan)\n", solver);
@@ -105,12 +105,12 @@ int main(int argc, char **argv) {
 
   rng_seed(seed);
 
-  double *X         = malloc((size_t)N * p * sizeof(double));
-  double *beta_true = malloc((size_t)p * sizeof(double));
-  double *y         = malloc((size_t)N * sizeof(double));
-  double *XtX       = malloc((size_t)p * p * sizeof(double));
-  double *Xty       = malloc((size_t)p * sizeof(double));
-  double *beta      = malloc((size_t)p * sizeof(double));
+  double *const X         = malloc((size_t)N * p * sizeof(double));
+  double *const beta_true = malloc((size_t)p * sizeof(double));
+  double *const y         = malloc((size_t)N * sizeof(double));
+  double *const XtX       = malloc((size_t)p * p * sizeof(double));
+  double *const Xty       = malloc((size_t)p * sizeof(double));
+  double *const beta      = malloc((size_t)p * sizeof(double));
 
   if (!X || !beta_true || !y || !XtX || !Xty || !beta) {
     fprintf(stderr, "Allocation failed (try smaller N/p).\n");
