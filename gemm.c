@@ -13,15 +13,20 @@
  * ---------------------------------------------------------------------- */
 void compute_XtX(const double X[], double XtX[], int N, int p) {
 
-  for (int i = 0; i < p ; ++i) {
+  for (int i = 0; i < p; ++i) {
     for (int j = i; j < p; ++j) {
-      double acc = 0.0;
-      for(int k = 0; k < N; ++k) {
-        //XtX[i][j] is dot product between ith and jth col of X
-        acc += X[k * p + i] * X[k * p + j];
+      XtX[i * p + j] = 0.0;
+    }
+
+    for (int k = 0; k < N; ++k) {
+      const double xi = X[k * p + i];
+      for (int j = i; j < p; ++j) {
+        XtX[i * p + j] += xi * X[k * p + j];
       }
-      XtX[i * p + j] = acc;
-      XtX[j * p + i] = acc; // diagonal is written twice, but not too much overhead
+    }
+
+    for (int j = i + 1; j < p; ++j) {
+      XtX[j * p + i] = XtX[i * p + j];
     }
   }
 }
