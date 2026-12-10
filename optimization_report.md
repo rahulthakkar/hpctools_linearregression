@@ -100,7 +100,7 @@ The saved runs show 60% fewer L1 data loads and 93% fewer L1 data load misses af
 
 ## Full comparison of the loop-order change
 
-I rebuilt the baseline from Part 1 and measured both versions on FT3 with the same compiler, build flags, and inputs. The table uses a timing recorded for each version and setting. Speedup is the baseline time divided by the loop-order time. There is a significant speedup in all settings. 
+I rebuilt the baseline from Part 1 and measured both versions on FT3 with the same compiler, build flags, and inputs. Speedup is the baseline time divided by the loop-order time. There is a significant speedup in all settings. 
 
 | Compiler | Mode | N | p | Baseline (ms) | Loop order (ms) | Speedup |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -122,3 +122,56 @@ I rebuilt the baseline from Part 1 and measured both versions on FT3 with the sa
 | ICX | `-O3` + fast math | 20,000 | 50 | 135.99 | 15.96 | 8.52x |
 | ICX | `-O3` + fast math | 50,000 | 300 | 11,663.50 | 1,632.26 | 7.15x |
 | ICX | `-O3` + fast math | 2,000 | 2,000 | 7,931.39 | 2,512.96 | 3.16x |
+
+## Second change: tile the observation loop
+
+I grouped the observations into blocks of 16 so the same input rows can be reused across several output rows. With 300 predictors, one block of input takes 37.5 KiB, which fits in the 48 KiB L1 data cache. The inner loop still walks across adjacent columns.
+
+For the GCC `-O3` build with 50,000 observations and 300 predictors, I compared the loop-order version and the tiled version using the same cache events.
+
+```bash
+perf stat -e L1-dcache-loads,L1-dcache-load-misses,LLC-loads,LLC-load-misses ./loop-order 50000 300 42 0
+perf stat -e L1-dcache-loads,L1-dcache-load-misses,LLC-loads,LLC-load-misses ./tile-16 50000 300 42 0
+```
+
+| Measure | Loop order | 16-row tiles |
+| --- | ---: | ---: |
+| L1 data loads | 2,103,943,760 | 2,091,711,815 |
+| L1 data load misses | 320,502,998 | 45,290,169 |
+| L1 data load miss rate | 15.23% | 2.17% |
+| L3 loads | 200,026,028 | 11,490,211 |
+| L3 load misses | 107,469,707 | 2,704,214 |
+| L3 load miss rate | 53.73% | 23.53% |
+| `XᵀX` time (ms) | 1,548.00 | 454.35 |
+| Total solution time (ms) | 1,599.96 | 506.73 |
+
+The L1 load count stayed close to 2.1 billion, while L1 misses fell by about 86%. L3 misses fell from about 107 million to 2.7 million. In the separate timing runs, total time fell from 1.60 s to 0.51 s, a 3.16x speedup over the loop-order version.
+
+The best tile size may depend on the shape of `X`. Wider input rows use more cache space here, while smaller tiles require more passes over the partial results. Another experiment could tile the indices `i` and `j` so a block of `XᵀX` can stay in cache while accumulating over `k`.
+
+## Full comparison of the tiled version
+
+I comapred loop-order change version and the 16-row tiled version on FT3 using the same build flags and inputs. Speedup is the loop-order time divided by the tiled time.
+
+| Compiler | Mode | N | p | Loop order (ms) | Tiled (ms) | Speedup |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| GCC | `-O3` | 20,000 | 50 | 16.07 | 13.08 | 1.23x |
+| GCC | `-O3` | 50,000 | 300 | 1,691.79 | 562.56 | 3.01x |
+| GCC | `-O3` | 2,000 | 2,000 | 4,064.81 | 3,248.89 | 1.25x |
+| GCC | `-O3` + fast math | 20,000 | 50 | 15.70 | 12.66 | 1.24x |
+| GCC | `-O3` + fast math | 50,000 | 300 | 1,666.59 | 536.16 | 3.11x |
+| GCC | `-O3` + fast math | 2,000 | 2,000 | 2,915.40 | 2,442.52 | 1.19x |
+| ICC | `-O3` | 20,000 | 50 | 16.23 | 13.16 | 1.23x |
+| ICC | `-O3` | 50,000 | 300 | 1,708.16 | 548.94 | 3.11x |
+| ICC | `-O3` | 2,000 | 2,000 | 3,560.38 | 2,926.11 | 1.22x |
+| ICC | `-O3` + fast math | 20,000 | 50 | 17.26 | 12.43 | 1.39x |
+| ICC | `-O3` + fast math | 50,000 | 300 | 1,681.89 | 596.07 | 2.82x |
+| ICC | `-O3` + fast math | 2,000 | 2,000 | 2,540.79 | 2,051.39 | 1.24x |
+| ICX | `-O3` | 20,000 | 50 | 17.18 | 13.99 | 1.23x |
+| ICX | `-O3` | 50,000 | 300 | 1,682.54 | 550.47 | 3.06x |
+| ICX | `-O3` | 2,000 | 2,000 | 2,510.31 | 1,914.04 | 1.31x |
+| ICX | `-O3` + fast math | 20,000 | 50 | 16.12 | 13.83 | 1.17x |
+| ICX | `-O3` + fast math | 50,000 | 300 | 1,642.27 | 552.58 | 2.97x |
+| ICX | `-O3` + fast math | 2,000 | 2,000 | 2,543.96 | 1,900.65 | 1.34x |
+
+Tiling improved total time in all 18 settings. The largest improvement was for 50,000 observations and 300 predictors problem, where it sped up the loop-order version by 2.82x to 3.11x. All runs met the `1e-5` coefficient tolerance.
