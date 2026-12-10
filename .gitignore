@@ -1,5 +1,5 @@
 build/
-
+local/ 
 *.o
 *.d
 linreg
