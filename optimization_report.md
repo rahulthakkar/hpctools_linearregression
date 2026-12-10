@@ -323,3 +323,32 @@ I timed each version once under the same 18 settings, with the same phase timers
 | ICX | `-O3` + fast math | (2,000, 2,000) | 891.79 to 895.25 | 8.94 to 7.69 | 7.664 to 7.742 | 1,032.634 to 1,151.264 | 3.099 to 3.118 | 1,043.40 to 1,162.12 | 1,944.13 to 2,065.06 | 0.94x |
 
 In the square case, plain GCC went from 2.04 s to 1.30 s in forward elimination, with a 1.29x total speedup. Plain ICC went from 2.05 s to 1.01 s in forward elimination, with a 1.55x total speedup. The other square builds showed mixed results. All runs passed the `1e-5` coefficient tolerance.
+
+## Fourth change: reorder the `Xᵀy` loops
+
+I moved the observation loop to the outside so the inner loop reads adjacent elements of each row of `X`. Each observation's `y[k]` is reused across predictors. The source still adds the observations in the same order for each output entry.
+
+I timed each version once under the same 18 settings. Speedup is based on total solution time.
+
+| Compiler | Mode | (N, p) | Xᵀy before to after (ms) | Total before (ms) | Total after (ms) | Speedup |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| GCC | `-O3` | (20,000, 50) | 2.69 to 0.28 | 11.88 | 10.28 | 1.16x |
+| GCC | `-O3` | (50,000, 300) | 46.00 to 7.52 | 555.50 | 517.27 | 1.07x |
+| GCC | `-O3` | (2,000, 2,000) | 7.96 to 2.14 | 2,489.38 | 2,475.57 | 1.01x |
+| GCC | `-O3` + fast math | (20,000, 50) | 2.53 to 0.27 | 10.97 | 8.62 | 1.27x |
+| GCC | `-O3` + fast math | (50,000, 300) | 44.19 to 8.36 | 527.54 | 490.36 | 1.08x |
+| GCC | `-O3` + fast math | (2,000, 2,000) | 7.82 to 2.15 | 2,484.39 | 2,416.92 | 1.03x |
+| ICC | `-O3` | (20,000, 50) | 0.36 to 0.28 | 8.58 | 7.26 | 1.18x |
+| ICC | `-O3` | (50,000, 300) | 8.52 to 7.65 | 453.89 | 453.51 | 1.00x |
+| ICC | `-O3` | (2,000, 2,000) | 3.13 to 3.17 | 1,850.45 | 1,860.05 | 0.99x |
+| ICC | `-O3` + fast math | (20,000, 50) | 0.36 to 0.29 | 8.64 | 8.47 | 1.02x |
+| ICC | `-O3` + fast math | (50,000, 300) | 7.74 to 8.50 | 456.94 | 456.98 | 1.00x |
+| ICC | `-O3` + fast math | (2,000, 2,000) | 2.19 to 2.22 | 1,853.22 | 1,870.44 | 0.99x |
+| ICX | `-O3` | (20,000, 50) | 2.51 to 0.31 | 12.62 | 10.35 | 1.22x |
+| ICX | `-O3` | (50,000, 300) | 47.97 to 7.83 | 565.82 | 496.91 | 1.14x |
+| ICX | `-O3` | (2,000, 2,000) | 7.79 to 3.35 | 2,074.68 | 1,894.38 | 1.10x |
+| ICX | `-O3` + fast math | (20,000, 50) | 2.54 to 0.28 | 14.25 | 11.89 | 1.20x |
+| ICX | `-O3` + fast math | (50,000, 300) | 46.76 to 8.89 | 574.97 | 503.77 | 1.14x |
+| ICX | `-O3` + fast math | (2,000, 2,000) | 7.45 to 2.29 | 1,923.48 | 1,889.49 | 1.02x |
+
+For 50,000 observations and 300 predictors, the `Xᵀy` speedup was 5.3x to 6.1x for GCC and ICX. ICC's original `Xᵀy` time stayed about the same. All runs passed the `1e-5` coefficient tolerance.
