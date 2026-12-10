@@ -48,9 +48,9 @@ static void forward_elimination(double* aug_mat, int p) {
 
       double pivot_val = aug_mat[col * (p + 1) + col];
       for (int row = (col + 1); row < p; ++row) {
-         double elem_val = aug_mat[row * (p + 1) + col];
+         double factor = aug_mat[row * (p + 1) + col] / pivot_val;
          for(int j = col; j < (p + 1); ++j) {
-            aug_mat[row * (p + 1) + j] -= (elem_val * aug_mat[col * (p + 1) + j] / pivot_val);  
+            aug_mat[row * (p + 1) + j] -= factor * aug_mat[col * (p + 1) + j];
          }
       }
    }

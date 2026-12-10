@@ -238,3 +238,77 @@ The plain builds use `-O3`. The plain ICX build also uses `-fp-model=precise`, s
 The new flags lowered total time in 3 of the 18 settings. The largest gain was plain ICC on the square case, where solver time fell from 2.06 s to 1.01 s. For plain GCC on the 50,000-observation case, the 512-bit FMA build increased `XᵀX` time from 509 ms to 818 ms. All runs met the `1e-5` coefficient tolerance.
 
 I also tried enabling FMA alone (`-ffp-contract=fast` for GCC and ICX, `-fma` for ICC) and kept the original tiled flags because the gains were small and several runs took longer.
+
+## Time spent in forward elimination
+
+I used the tiled version with the previous flags check the times for different the solver phases. For the square matrix problem the total solver time is mainly spent on the forward elimination which mainly includes pivot selection and row swaps.
+
+| Compiler | Mode | N | p | `XᵀX` | `Xᵀy` | Setup and cleanup | Forward elimination | Back substitution | Solver total | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GCC | `-O3` | 20,000 | 50 | 9.61 | 2.66 | 0.014 | 0.052 | 0.001 | 0.07 | 12.33 |
+| GCC | `-O3` | 50,000 | 300 | 505.01 | 47.14 | 0.336 | 6.695 | 0.055 | 7.09 | 559.25 |
+| GCC | `-O3` | 2,000 | 2,000 | 1,202.98 | 8.97 | 7.217 | 2,029.255 | 3.020 | 2,039.49 | 3,251.44 |
+| GCC | `-O3` + fast math | 20,000 | 50 | 10.30 | 2.49 | 0.015 | 0.019 | 0.001 | 0.04 | 12.83 |
+| GCC | `-O3` + fast math | 50,000 | 300 | 489.21 | 45.37 | 0.337 | 3.469 | 0.055 | 3.86 | 538.44 |
+| GCC | `-O3` + fast math | 2,000 | 2,000 | 1,165.17 | 7.76 | 7.483 | 1,283.715 | 2.980 | 1,294.18 | 2,467.10 |
+| ICC | `-O3` | 20,000 | 50 | 11.14 | 2.54 | 0.013 | 0.055 | 0.002 | 0.07 | 13.75 |
+| ICC | `-O3` | 50,000 | 300 | 505.17 | 45.72 | 0.398 | 7.816 | 0.070 | 8.28 | 559.17 |
+| ICC | `-O3` | 2,000 | 2,000 | 874.86 | 7.70 | 8.666 | 2,019.058 | 3.013 | 2,030.74 | 2,913.29 |
+| ICC | `-O3` + fast math | 20,000 | 50 | 11.11 | 2.54 | 0.015 | 0.054 | 0.002 | 0.07 | 13.72 |
+| ICC | `-O3` + fast math | 50,000 | 300 | 490.98 | 45.47 | 0.348 | 2.273 | 0.058 | 2.68 | 539.14 |
+| ICC | `-O3` + fast math | 2,000 | 2,000 | 873.01 | 7.82 | 7.529 | 1,002.510 | 2.997 | 1,013.04 | 1,893.87 |
+| ICX | `-O3` | 20,000 | 50 | 10.84 | 2.53 | 0.015 | 0.021 | 0.002 | 0.04 | 13.41 |
+| ICX | `-O3` | 50,000 | 300 | 504.78 | 47.05 | 0.374 | 2.252 | 0.056 | 2.68 | 554.52 |
+| ICX | `-O3` | 2,000 | 2,000 | 888.03 | 7.65 | 8.969 | 1,006.884 | 3.009 | 1,018.86 | 1,914.54 |
+| ICX | `-O3` + fast math | 20,000 | 50 | 10.99 | 2.51 | 0.019 | 0.022 | 0.002 | 0.04 | 13.54 |
+| ICX | `-O3` + fast math | 50,000 | 300 | 503.33 | 47.39 | 0.375 | 2.258 | 0.058 | 2.69 | 553.41 |
+| ICX | `-O3` + fast math | 2,000 | 2,000 | 1,160.70 | 15.32 | 13.240 | 1,332.355 | 2.986 | 1,348.58 | 2,524.61 |
+
+In the square case, the solver used 52% to 70% of the total time, and forward elimination used about 99% of solver time. The square case is the one to use when testing a change to forward elimination.
+
+The original row update divides each product by the same pivot. Computing the row factor first would move the division outside the column loop and change where floating-point rounding occurs. The plain GCC and ICC builds contain packed division instructions (`vdivpd`) inside that loop. GCC with fast math moves a scalar division outside the column loop. This makes the plain builds useful for testing an explicit row factor.
+
+## Third change: compute the factor once per row
+
+The plain GCC profile showed a packed division in the repeating column update.
+
+```text
+   12.45 :   401782: vmulpd (%rbx,%rax,1),%ymm5,%ymm1
+   11.58 :   40178c: vdivpd %ymm6,%ymm1,%ymm1
+   45.86 :   401790: vsubpd %ymm1,%ymm7,%ymm1
+   12.61 :   4017a0: jne    401775 <gaussian_elimination_solve+0x755>
+```
+
+With fast math, GCC placed a scalar division outside the column loop and used a fused multiply-subtract in the update. These are the two locations in that profile.
+
+```text
+    0.00 :   401524: vdivsd %xmm2,%xmm7,%xmm2
+   68.48 :   40184b: vfnmadd213pd (%rdx,%rax,1),%ymm1,%ymm6
+```
+
+Since the compiler's choice depends on the build, I computed the factor once per target row by dividing its pivot-column entry by the pivot value. The existing column loop uses that factor for each update.
+
+I timed each version once under the same 18 settings, with the same phase timers in both builds. Speedup is calculated from total solution time.
+
+| Compiler | Mode | (N, p) | XtX | Xty | Setup and cleanup | Forward elimination | Back substitution | Solver total | Total | Speedup |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GCC | `-O3` | (20,000, 50) | 9.59 to 10.95 | 2.64 to 2.54 | 0.013 to 0.013 | 0.052 to 0.055 | 0.001 to 0.001 | 0.07 to 0.07 | 12.30 to 13.56 | 0.91x |
+| GCC | `-O3` | (50,000, 300) | 506.20 to 562.52 | 46.31 to 46.26 | 0.389 to 0.347 | 8.040 to 3.381 | 0.063 to 0.055 | 8.49 to 3.78 | 561.00 to 612.57 | 0.92x |
+| GCC | `-O3` | (2,000, 2,000) | 1,211.28 to 1,227.44 | 7.94 to 7.90 | 7.068 to 7.501 | 2,040.466 to 1,298.422 | 4.096 to 3.023 | 2,051.63 to 1,308.95 | 3,270.84 to 2,544.28 | 1.29x |
+| GCC | `-O3` + fast math | (20,000, 50) | 10.62 to 9.41 | 2.51 to 2.46 | 0.013 to 0.009 | 0.019 to 0.020 | 0.001 to 0.001 | 0.03 to 0.03 | 13.17 to 11.90 | 1.11x |
+| GCC | `-O3` + fast math | (50,000, 300) | 491.48 to 650.04 | 45.24 to 44.62 | 0.366 to 0.340 | 4.858 to 3.493 | 0.055 to 0.055 | 5.28 to 3.89 | 542.00 to 698.55 | 0.78x |
+| GCC | `-O3` + fast math | (2,000, 2,000) | 1,178.41 to 1,187.20 | 7.86 to 9.27 | 8.418 to 7.432 | 1,253.746 to 1,250.644 | 2.963 to 2.979 | 1,265.13 to 1,261.05 | 2,451.40 to 2,457.52 | 1.00x |
+| ICC | `-O3` | (20,000, 50) | 11.36 to 10.11 | 2.55 to 2.47 | 0.015 to 0.013 | 0.058 to 0.053 | 0.002 to 0.002 | 0.07 to 0.07 | 13.99 to 12.65 | 1.11x |
+| ICC | `-O3` | (50,000, 300) | 507.24 to 544.55 | 45.77 to 47.07 | 0.388 to 0.392 | 6.681 to 2.237 | 0.061 to 0.058 | 7.13 to 2.69 | 560.14 to 594.31 | 0.94x |
+| ICC | `-O3` | (2,000, 2,000) | 904.33 to 891.93 | 7.61 to 7.78 | 8.969 to 7.122 | 2,053.876 to 1,005.819 | 3.002 to 3.000 | 2,065.85 to 1,015.94 | 2,977.79 to 1,915.64 | 1.55x |
+| ICC | `-O3` + fast math | (20,000, 50) | 11.27 to 9.94 | 2.54 to 2.44 | 0.018 to 0.013 | 0.057 to 0.054 | 0.002 to 0.002 | 0.08 to 0.07 | 13.88 to 12.45 | 1.11x |
+| ICC | `-O3` + fast math | (50,000, 300) | 493.55 to 497.84 | 45.71 to 47.04 | 0.382 to 0.388 | 2.240 to 2.285 | 0.058 to 0.058 | 2.68 to 2.73 | 541.93 to 547.61 | 0.99x |
+| ICC | `-O3` + fast math | (2,000, 2,000) | 877.66 to 882.44 | 7.67 to 7.72 | 7.637 to 7.162 | 1,006.563 to 1,006.639 | 3.019 to 3.016 | 1,017.22 to 1,016.82 | 1,902.55 to 1,906.98 | 1.00x |
+| ICX | `-O3` | (20,000, 50) | 11.69 to 11.46 | 2.52 to 2.48 | 0.015 to 0.014 | 0.022 to 0.022 | 0.001 to 0.002 | 0.04 to 0.04 | 14.24 to 13.98 | 1.02x |
+| ICX | `-O3` | (50,000, 300) | 504.61 to 518.35 | 48.59 to 47.21 | 0.403 to 0.411 | 2.266 to 2.254 | 0.058 to 0.058 | 2.73 to 2.72 | 555.93 to 568.28 | 0.98x |
+| ICX | `-O3` | (2,000, 2,000) | 889.95 to 889.41 | 7.49 to 8.87 | 7.239 to 7.834 | 1,005.585 to 1,000.206 | 2.988 to 2.980 | 1,015.81 to 1,011.02 | 1,913.25 to 1,909.29 | 1.00x |
+| ICX | `-O3` + fast math | (20,000, 50) | 10.57 to 10.31 | 2.53 to 2.47 | 0.014 to 0.013 | 0.022 to 0.022 | 0.001 to 0.001 | 0.04 to 0.04 | 13.14 to 12.82 | 1.02x |
+| ICX | `-O3` + fast math | (50,000, 300) | 507.17 to 504.70 | 48.69 to 48.57 | 0.362 to 0.366 | 2.251 to 2.248 | 0.056 to 0.058 | 2.67 to 2.67 | 558.53 to 555.94 | 1.00x |
+| ICX | `-O3` + fast math | (2,000, 2,000) | 891.79 to 895.25 | 8.94 to 7.69 | 7.664 to 7.742 | 1,032.634 to 1,151.264 | 3.099 to 3.118 | 1,043.40 to 1,162.12 | 1,944.13 to 2,065.06 | 0.94x |
+
+In the square case, plain GCC went from 2.04 s to 1.30 s in forward elimination, with a 1.29x total speedup. Plain ICC went from 2.05 s to 1.01 s in forward elimination, with a 1.55x total speedup. The other square builds showed mixed results. All runs passed the `1e-5` coefficient tolerance.
