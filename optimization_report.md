@@ -273,17 +273,28 @@ The original row update divides each product by the same pivot. Computing the ro
 The plain GCC profile showed a packed division in the repeating column update.
 
 ```text
+           :            aug_mat[row * (p + 1) + j] -= (elem_val * aug_mat[col * (p + 1) + j] / pivot_val);
+    0.05 :   401775: mov    0xa0(%rsp),%rbx
+    3.00 :   40177d: vmovupd (%rdx,%rax,1),%ymm7
    12.45 :   401782: vmulpd (%rbx,%rax,1),%ymm5,%ymm1
+    0.01 :   401787: mov    0x78(%rsp),%rbx
    11.58 :   40178c: vdivpd %ymm6,%ymm1,%ymm1
    45.86 :   401790: vsubpd %ymm1,%ymm7,%ymm1
-   12.61 :   4017a0: jne    401775 <gaussian_elimination_solve+0x755>
+   13.29 :   401794: vmovupd %ymm1,(%rdx,%rax,1)
 ```
 
 With fast math, GCC placed a scalar division outside the column loop and used a fused multiply-subtract in the update. These are the two locations in that profile.
 
 ```text
     0.00 :   401524: vdivsd %xmm2,%xmm7,%xmm2
+```
+```text
+           :            aug_mat[row * (p + 1) + j] -= (elem_val * aug_mat[col * (p + 1) + j] / pivot_val);
+    0.00 :   401839: mov    0xa0(%rsp),%rbx
+    0.57 :   401841: vmovupd (%rbx,%rax,1),%ymm6
+    0.06 :   401846: mov    0x78(%rsp),%rbx
    68.48 :   40184b: vfnmadd213pd (%rdx,%rax,1),%ymm1,%ymm6
+    8.27 :   401851: vmovupd %ymm6,(%rdx,%rax,1)
 ```
 
 Since the compiler's choice depends on the build, I computed the factor once per target row by dividing its pivot-column entry by the pivot value. The existing column loop uses that factor for each update.
