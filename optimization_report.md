@@ -402,3 +402,63 @@ I then timed each version once under the same 18 settings. Speedup is based on t
 Output tiling improved the square case by 1.07x to 1.09x with GCC. The other 16 settings took longer.All runs met the `1e-5` coefficient tolerance.
 
 I kept observation-only tiling as the default in `compute_XtX` and moved the 32×32 version into `compute_XtX_output_tiled` for comparison.
+
+## Roofline comparison with Intel Advisor
+
+I used Intel Advisor 2021.4 to profile the baseline from `main` (`9b12bc2`) and the final optimized solver (`73b889e`) on one FT3 core. For this comparison I used only ICC 2021.3.0 with `-O3 -march=native -no-prec-div -fp-model fast=2`. I used seed 42, zero added noise, and Gaussian elimination in all three cases.
+
+For example, I collected the 50,000-observation case with these commands. I used separate Advisor projects for the two executables.
+
+```bash
+advisor --collect=roofline --project-dir=baseline-roofline -- ./baseline 50000 300 42 0
+advisor --collect=roofline --project-dir=optimized-roofline -- ./optimized 50000 300 42 0
+```
+
+I used the data from both Advisor surveys to make one SVG per input size. Putting both runs on the same axes makes the comparison easier to read directly in the report. I kept Advisor's standalone HTML exports with the profiling results.
+
+The x-axis is arithmetic intensity in FLOPs per byte at L1. The y-axis is achieved throughput in GFLOP/s. The roof shows the L1 bandwidth and double-precision vector FMA ceilings measured by Advisor for one thread in the optimized run. The `XtX` labels identify the hottest `XᵀX` loop in each build.
+
+For 20,000 observations and 50 predictors, a single optimized solve was too short for Advisor to sample the `XᵀX` loop. I ran 32 solves per build inside that profile to collect enough samples.
+
+| (N, p) | Baseline `XᵀX` (GFLOP/s) | Optimized `XᵀX` (GFLOP/s) | Baseline intensity (FLOP/byte at L1) | Optimized intensity (FLOP/byte at L1) |
+| --- | ---: | ---: | ---: | ---: |
+| (20,000, 50) | 0.393 | 13.600 | 0.125 | 0.083 |
+| (50,000, 300) | 0.415 | 12.541 | 0.125 | 0.083 |
+| (2,000, 2,000) | 1.241 | 10.005 | 0.125 | 0.083 |
+
+The hottest `XᵀX` loop achieved higher throughput in all three cases. With 300 predictors it went from 0.415 to 12.541 GFLOP/s, about 30x. In the optimized square case, Advisor attributed 0.90 s of self time to the forward elimination update loop and 0.80 s to the hottest `XᵀX` loop. Once `XᵀX` is faster, the solver accounts for a larger share of the work in this case.
+
+![ICC Roofline comparison for 20,000 observations and 50 predictors](roofline/icc-fast-n20000-p50.svg)
+
+![ICC Roofline comparison for 50,000 observations and 300 predictors](roofline/icc-fast-n50000-p300.svg)
+
+![ICC Roofline comparison for 2,000 observations and 2,000 predictors](roofline/icc-fast-n2000-p2000.svg)
+
+## Final timing comparison
+
+I rebuilt the baseline from `main` (`9b12bc2`) and the final optimized solver (`73b889e`) with the same compiler flags for each setting. All builds used `-O3 -march=native`. 
+
+I timed each executable once per setting on one FT3 core with seed 42, zero added noise, and Gaussian elimination. The total solution time starts after input generation. Speedup is the baseline time divided by the optimized time. These timings come from runs without Advisor.
+
+| Compiler | Mode | N | p | Baseline (ms) | Optimized (ms) | Speedup |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| GCC | `-O3` | 20,000 | 50 | 137.36 | 9.27 | 14.82x |
+| GCC | `-O3` | 50,000 | 300 | 11,487.59 | 534.20 | 21.50x |
+| GCC | `-O3` | 2,000 | 2,000 | 9,442.34 | 2,480.13 | 3.81x |
+| GCC | `-O3` + fast math | 20,000 | 50 | 137.16 | 8.63 | 15.89x |
+| GCC | `-O3` + fast math | 50,000 | 300 | 11,300.41 | 515.97 | 21.90x |
+| GCC | `-O3` + fast math | 2,000 | 2,000 | 8,013.84 | 2,446.68 | 3.28x |
+| ICC | `-O3` | 20,000 | 50 | 138.91 | 7.32 | 18.98x |
+| ICC | `-O3` | 50,000 | 300 | 11,573.88 | 456.63 | 25.35x |
+| ICC | `-O3` | 2,000 | 2,000 | 8,826.20 | 2,012.43 | 4.39x |
+| ICC | `-O3` + fast math | 20,000 | 50 | 136.29 | 7.50 | 18.17x |
+| ICC | `-O3` + fast math | 50,000 | 300 | 11,403.31 | 456.94 | 24.96x |
+| ICC | `-O3` + fast math | 2,000 | 2,000 | 7,725.64 | 1,890.22 | 4.09x |
+| ICX | `-O3` | 20,000 | 50 | 135.93 | 10.29 | 13.21x |
+| ICX | `-O3` | 50,000 | 300 | 11,747.74 | 500.78 | 23.46x |
+| ICX | `-O3` | 2,000 | 2,000 | 7,986.92 | 1,894.99 | 4.21x |
+| ICX | `-O3` + fast math | 20,000 | 50 | 135.83 | 10.75 | 12.64x |
+| ICX | `-O3` + fast math | 50,000 | 300 | 11,666.48 | 501.82 | 23.25x |
+| ICX | `-O3` + fast math | 2,000 | 2,000 | 7,972.60 | 1,915.78 | 4.16x |
+
+The speedup was 12.64x to 18.98x for 50 predictors, 21.50x to 25.35x for 300 predictors, and 3.28x to 4.39x for the square case. All 36 timed runs met the `1e-5` coefficient tolerance.
