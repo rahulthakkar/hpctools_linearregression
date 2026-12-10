@@ -1,0 +1,355 @@
+ Percent |	Source code & Disassembly of gcc-512-fma for cycles:u (2809 samples, percent: local period)
+-----------------------------------------------------------------------------------------------------------
+         :
+         :
+         :
+         :            Disassembly of section .text:
+         :
+         :            00000000004026f0 <compute_XtX>:
+         :            compute_XtX():
+         :            *
+         :            * i selects a row of X^T and XtX. j selects a column of X and XtX.
+         :            * k runs through the shared dimension. Each k tile is reused across
+         :            * all output rows.
+         :            * ---------------------------------------------------------------------- */
+         :            void compute_XtX(const double X[], double XtX[], int N, int p) {
+    0.00 :   4026f0: push   %rbp
+    0.00 :   4026f1: mov    %rsp,%rbp
+    0.00 :   4026f4: push   %r15
+    0.00 :   4026f6: push   %r14
+    0.00 :   4026f8: push   %r13
+    0.00 :   4026fa: push   %r12
+    0.00 :   4026fc: push   %rbx
+    0.00 :   4026fd: and    $0xffffffffffffffc0,%rsp
+    0.00 :   402701: add    $0xffffffffffffff80,%rsp
+    0.00 :   402705: mov    %rdi,0x70(%rsp)
+    0.00 :   40270a: mov    %rsi,0x68(%rsp)
+         :            const int tile_rows = 16;
+         :
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   40270f: test   %ecx,%ecx
+    0.00 :   402711: jle    402b32 <compute_XtX+0x442>
+         :            for (int j = i; j < p; ++j) {
+         :            XtX[i * p + j] = 0.0;
+    0.00 :   402717: mov    %edx,0x78(%rsp)
+    0.00 :   40271b: movslq %ecx,%rbx
+    0.00 :   40271e: mov    %ecx,%r14d
+    0.00 :   402721: mov    %rbx,0x60(%rsp)
+    0.00 :   402726: lea    0x8(,%rbx,8),%r13
+    0.00 :   40272e: mov    %rsi,%rcx
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   402731: xor    %r15d,%r15d
+    0.00 :   402734: lea    -0x1(%r14),%r12d
+         :            XtX[i * p + j] = 0.0;
+    0.00 :   402738: mov    $0x8,%ebx
+    0.00 :   40273d: mov    %r12d,%eax
+    0.00 :   402740: sub    %r15d,%eax
+    0.00 :   402743: lea    0x8(,%rax,8),%rdx
+    0.00 :   40274b: cmp    %r15d,%r14d
+    0.00 :   40274e: cmovle %rbx,%rdx
+    0.00 :   402752: mov    %rcx,%rdi
+    0.00 :   402755: xor    %esi,%esi
+    0.00 :   402757: call   400940 <memset@plt>
+    0.00 :   40275c: mov    %rax,%rcx
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   40275f: mov    %r15d,0x34(%rsp)
+    0.00 :   402764: inc    %r15d
+    0.00 :   402767: add    %r13,%rcx
+    0.00 :   40276a: cmp    %r15d,%r14d
+    0.00 :   40276d: jne    40273d <compute_XtX+0x4d>
+         :            }
+         :            }
+         :
+         :            for (int k_tile_start = 0; k_tile_start < N;) {
+    0.00 :   40276f: mov    0x78(%rsp),%eax
+    0.00 :   402773: test   %eax,%eax
+    0.00 :   402775: jle    402add <compute_XtX+0x3ed>
+    0.00 :   40277b: mov    0x60(%rsp),%rbx
+         :            int rows_in_tile = N - k_tile_start;
+         :            if (rows_in_tile > tile_rows) {
+    0.00 :   402780: mov    $0x10,%edx
+    0.00 :   402785: shl    $0x3,%rbx
+    0.00 :   402789: cmp    %edx,%eax
+    0.00 :   40278b: cmovle %eax,%edx
+         :            for (int k_tile_start = 0; k_tile_start < N;) {
+    0.00 :   40278e: movl   $0x0,0x1c(%rsp)
+         :            if (rows_in_tile > tile_rows) {
+    0.00 :   402796: mov    %edx,0x54(%rsp)
+         :            rows_in_tile = tile_rows;
+         :            }
+         :            const int k_tile_end = k_tile_start + rows_in_tile;
+         :
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   40279a: mov    %r14d,0xc(%rsp)
+    0.00 :   40279f: mov    %r15d,%r13d
+    0.00 :   4027a2: mov    %rbx,%r14
+    0.00 :   4027a5: mov    0x1c(%rsp),%ebx
+         :            const int k_tile_end = k_tile_start + rows_in_tile;
+    0.00 :   4027a9: movq   $0x0,0x78(%rsp)
+    0.00 :   4027b2: imul   %r13d,%ebx
+    0.00 :   4027b6: mov    %r13d,0x30(%rsp)
+    0.00 :   4027bb: movl   $0x0,0x50(%rsp)
+    0.00 :   4027c3: movslq %ebx,%r15
+    0.00 :   4027c6: mov    %ebx,0x18(%rsp)
+    0.00 :   4027ca: mov    0x70(%rsp),%rbx
+    0.00 :   4027cf: lea    0x0(,%r15,8),%rcx
+    0.00 :   4027d7: add    %rcx,%rbx
+    0.00 :   4027da: mov    %rbx,0x10(%rsp)
+    0.00 :   4027df: mov    %eax,0x8(%rsp)
+    0.00 :   4027e3: mov    0x34(%rsp),%r12d
+    0.00 :   4027e8: mov    0x78(%rsp),%r11
+    0.00 :   4027ed: mov    0x70(%rsp),%rax
+    0.00 :   4027f2: mov    0x68(%rsp),%r9
+    0.00 :   4027f7: add    %rax,%rcx
+    0.04 :   4027fa: cmp    %r11d,%r13d
+    0.00 :   4027fd: setg   %dl
+    0.00 :   402800: cmp    $0x2,%r12d
+    0.00 :   402804: seta   %al
+    0.18 :   402807: and    %eax,%edx
+    0.04 :   402809: movslq 0x50(%rsp),%rax
+    0.00 :   40280e: cmp    %r11d,%r13d
+    0.00 :   402811: lea    (%rax,%r11,1),%rbx
+    0.04 :   402815: lea    (%r9,%rbx,8),%rsi
+    0.04 :   402819: mov    %rbx,0x48(%rsp)
+    0.00 :   40281e: mov    $0x1,%ebx
+    0.00 :   402823: cmovg  0x30(%rsp),%ebx
+    0.04 :   402828: cmp    $0x6,%r12d
+    0.00 :   40282c: setbe  %dil
+    0.00 :   402830: cmp    %r11d,%r13d
+    0.00 :   402833: kmovb  %edx,%k0
+    0.00 :   402837: setle  %dl
+    0.00 :   40283a: or     %edx,%edi
+    0.00 :   40283c: kmovb  %edi,%k1
+    0.00 :   402840: mov    %ebx,%edi
+    0.07 :   402842: and    $0x7,%edi
+    0.00 :   402845: mov    %ebx,%r10d
+    0.00 :   402848: mov    %ebx,0x40(%rsp)
+    0.00 :   40284c: mov    %edi,0x44(%rsp)
+    0.07 :   402850: and    $0xfffffff8,%ebx
+    0.00 :   402853: mov    %r15,0x28(%rsp)
+    0.00 :   402858: mov    %r12d,0x24(%rsp)
+    0.00 :   40285d: mov    %r11d,0x20(%rsp)
+         :            for (int k = k_tile_start; k < k_tile_end; ++k) {
+    0.04 :   402862: mov    %ebx,0x38(%rsp)
+    0.00 :   402866: shr    $0x3,%r10d
+    0.00 :   40286a: add    %r11d,%ebx
+    0.00 :   40286d: lea    (%r9,%rax,8),%rax
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   402871: mov    0x10(%rsp),%rdx
+    0.00 :   402876: mov    0x18(%rsp),%r11d
+    0.00 :   40287b: mov    0x1c(%rsp),%r9d
+    0.00 :   402880: mov    %ebx,0x3c(%rsp)
+    0.07 :   402884: shl    $0x6,%r10
+    0.00 :   402888: mov    %r15,%rbx
+    0.00 :   40288b: nopl   0x0(%rax,%rax,1)
+         :            const double xi = X[k * p + i];
+    0.07 :   402890: vmovsd (%rcx),%xmm1
+         :            for (int j = i; j < p; ++j) {
+    0.00 :   402894: kortestb %k0,%k0
+    0.00 :   402898: je     402a98 <compute_XtX+0x3a8>
+    0.82 :   40289e: lea    0x8(%rcx),%rdi
+    0.00 :   4028a2: mov    %rsi,%r8
+    0.07 :   4028a5: sub    %rdi,%r8
+         :            const double xi = X[k * p + i];
+    0.04 :   4028a8: mov    0x78(%rsp),%rdi
+    0.00 :   4028ad: cmp    $0x30,%r8
+    0.68 :   4028b1: ja     402930 <compute_XtX+0x240>
+    0.00 :   4028b3: nopl   0x0(%rax,%rax,1)
+         :            XtX[i * p + j] += xi * X[k * p + j];
+    0.00 :   4028b8: vmovsd (%rdx,%rdi,8),%xmm0
+    0.00 :   4028bd: vfmadd213sd (%rax,%rdi,8),%xmm1,%xmm0
+    0.04 :   4028c3: vmovsd %xmm0,(%rax,%rdi,8)
+         :            for (int j = i; j < p; ++j) {
+    0.00 :   4028c8: inc    %rdi
+    0.00 :   4028cb: cmp    %edi,%r13d
+    0.04 :   4028ce: jg     4028b8 <compute_XtX+0x1c8>
+         :            for (int k = k_tile_start; k < k_tile_end; ++k) {
+    0.00 :   4028d0: mov    0x60(%rsp),%rdi
+    0.00 :   4028d5: inc    %r9d
+    0.04 :   4028d8: add    %rdi,%rbx
+    0.85 :   4028db: mov    0x54(%rsp),%edi
+    0.00 :   4028df: add    %r14,%rcx
+    0.00 :   4028e2: add    %r13d,%r11d
+    0.00 :   4028e5: add    %r14,%rdx
+    0.14 :   4028e8: cmp    %edi,%r9d
+    0.85 :   4028eb: jne    402890 <compute_XtX+0x1a0>
+         :            for (int i = 0; i < p; ++i) {
+    0.11 :   4028ed: incq   0x78(%rsp)
+    0.00 :   4028f2: mov    0x28(%rsp),%r15
+    0.00 :   4028f7: mov    0x24(%rsp),%r12d
+    0.04 :   4028fc: add    %r13d,0x50(%rsp)
+    0.18 :   402901: mov    0x78(%rsp),%rax
+    0.00 :   402906: decl   0x30(%rsp)
+    0.04 :   40290a: inc    %r15
+    0.00 :   40290d: dec    %r12d
+    0.10 :   402910: cmp    %rax,0x60(%rsp)
+    0.00 :   402915: je     402aae <compute_XtX+0x3be>
+    0.00 :   40291b: lea    0x0(,%r15,8),%rcx
+    0.00 :   402923: mov    %rax,%r11
+    0.04 :   402926: jmp    4027ed <compute_XtX+0xfd>
+    0.00 :   40292b: nopl   0x0(%rax,%rax,1)
+    0.00 :   402930: kortestb %k1,%k1
+    0.00 :   402934: jne    402aa2 <compute_XtX+0x3b2>
+    0.00 :   40293a: vbroadcastsd %xmm1,%zmm2
+         :            const double xi = X[k * p + i];
+    0.61 :   402940: xor    %edi,%edi
+    0.00 :   402942: nopw   0x0(%rax,%rax,1)
+         :            XtX[i * p + j] += xi * X[k * p + j];
+   15.60 :   402948: vmovupd (%rcx,%rdi,1),%zmm0
+   16.31 :   40294f: vfmadd213pd (%rsi,%rdi,1),%zmm2,%zmm0
+   24.42 :   402956: vmovupd %zmm0,(%rsi,%rdi,1)
+         :            for (int j = i; j < p; ++j) {
+    0.04 :   40295d: add    $0x40,%rdi
+    0.00 :   402961: cmp    %rdi,%r10
+   15.09 :   402964: jne    402948 <compute_XtX+0x258>
+    2.78 :   402966: mov    0x44(%rsp),%edi
+    0.75 :   40296a: test   %edi,%edi
+    0.11 :   40296c: je     4028d0 <compute_XtX+0x1e0>
+         :            XtX[i * p + j] += xi * X[k * p + j];
+    0.11 :   402972: mov    0x38(%rsp),%r8d
+    0.18 :   402977: mov    0x3c(%rsp),%edi
+    0.14 :   40297b: mov    0x40(%rsp),%r12d
+    0.89 :   402980: sub    %r8d,%r12d
+    0.00 :   402983: mov    %r12d,%r15d
+    0.00 :   402986: dec    %r15d
+    0.07 :   402989: mov    %r12d,0x58(%rsp)
+    0.28 :   40298e: cmp    $0x2,%r15d
+    0.32 :   402992: jbe    4029db <compute_XtX+0x2eb>
+    0.14 :   402994: mov    0x48(%rsp),%r15
+    0.00 :   402999: mov    0x68(%rsp),%r12
+    0.00 :   40299e: add    %r8,%r15
+    0.36 :   4029a1: lea    (%r12,%r15,8),%r15
+    1.53 :   4029a5: vmovupd (%r15),%ymm3
+    0.00 :   4029aa: mov    0x70(%rsp),%r12
+    0.04 :   4029af: add    %rbx,%r8
+    0.21 :   4029b2: vbroadcastsd %xmm1,%ymm0
+    1.14 :   4029b7: vfmadd132pd (%r12,%r8,8),%ymm3,%ymm0
+    0.32 :   4029bd: vmovupd %ymm0,(%r15)
+         :            for (int j = i; j < p; ++j) {
+    0.21 :   4029c2: mov    0x58(%rsp),%r15d
+    0.00 :   4029c7: mov    %r15d,%r8d
+    0.00 :   4029ca: and    $0xfffffffc,%r8d
+    0.21 :   4029ce: add    %r8d,%edi
+    0.14 :   4029d1: and    $0x3,%r15d
+    0.04 :   4029d5: je     4028d0 <compute_XtX+0x1e0>
+         :            XtX[i * p + j] += xi * X[k * p + j];
+    0.14 :   4029db: mov    0x50(%rsp),%r15d
+    0.07 :   4029e0: mov    0x68(%rsp),%r12
+    0.18 :   4029e5: lea    (%r15,%rdi,1),%r8d
+    0.36 :   4029e9: movslq %r8d,%r8
+    0.00 :   4029ec: lea    (%r12,%r8,8),%r8
+    0.14 :   4029f0: mov    %r8,0x58(%rsp)
+    0.36 :   4029f5: mov    0x70(%rsp),%r12
+    0.46 :   4029fa: lea    (%r11,%rdi,1),%r8d
+    0.00 :   4029fe: movslq %r8d,%r8
+    2.31 :   402a01: vmovsd (%r12,%r8,8),%xmm0
+    0.28 :   402a07: mov    0x58(%rsp),%r8
+    4.59 :   402a0c: vfmadd213sd (%r8),%xmm1,%xmm0
+    0.53 :   402a11: vmovsd %xmm0,(%r8)
+         :            for (int j = i; j < p; ++j) {
+    0.07 :   402a16: lea    0x1(%rdi),%r8d
+    0.00 :   402a1a: cmp    %edi,0x34(%rsp)
+    0.14 :   402a1e: jle    4028d0 <compute_XtX+0x1e0>
+         :            XtX[i * p + j] += xi * X[k * p + j];
+    0.18 :   402a24: lea    (%r15,%r8,1),%r12d
+    0.36 :   402a28: mov    0x68(%rsp),%r15
+    0.00 :   402a2d: movslq %r12d,%r12
+    0.04 :   402a30: lea    (%r15,%r12,8),%r12
+    0.11 :   402a34: add    %r11d,%r8d
+    0.39 :   402a37: mov    0x70(%rsp),%r15
+    0.00 :   402a3c: movslq %r8d,%r8
+    0.32 :   402a3f: vmovsd (%r15,%r8,8),%xmm0
+         :            for (int j = i; j < p; ++j) {
+    0.21 :   402a45: add    $0x2,%edi
+         :            XtX[i * p + j] += xi * X[k * p + j];
+    0.78 :   402a48: vfmadd213sd (%r12),%xmm1,%xmm0
+    0.07 :   402a4e: vmovsd %xmm0,(%r12)
+         :            for (int j = i; j < p; ++j) {
+    0.00 :   402a54: cmp    %edi,%r13d
+    0.25 :   402a57: jle    4028d0 <compute_XtX+0x1e0>
+         :            XtX[i * p + j] += xi * X[k * p + j];
+    0.04 :   402a5d: mov    0x50(%rsp),%r15d
+    0.00 :   402a62: lea    (%r15,%rdi,1),%r8d
+    0.04 :   402a66: mov    0x68(%rsp),%r15
+    0.00 :   402a6b: movslq %r8d,%r8
+    0.18 :   402a6e: lea    (%r15,%r8,8),%r8
+    0.11 :   402a72: vmovsd (%r8),%xmm4
+    0.11 :   402a77: mov    0x70(%rsp),%r15
+    0.00 :   402a7c: add    %r11d,%edi
+    0.00 :   402a7f: movslq %edi,%rdi
+    0.14 :   402a82: vfmadd132sd (%r15,%rdi,8),%xmm4,%xmm1
+    0.04 :   402a88: vmovsd %xmm1,(%r8)
+         :            for (int j = i; j < p; ++j) {
+    0.21 :   402a8d: jmp    4028d0 <compute_XtX+0x1e0>
+    0.00 :   402a92: nopw   0x0(%rax,%rax,1)
+         :            const double xi = X[k * p + i];
+    0.00 :   402a98: mov    0x78(%rsp),%rdi
+    0.00 :   402a9d: jmp    4028b8 <compute_XtX+0x1c8>
+    0.00 :   402aa2: mov    0x20(%rsp),%edi
+    0.00 :   402aa6: xor    %r8d,%r8d
+    0.04 :   402aa9: jmp    40297b <compute_XtX+0x28b>
+         :            for (int k_tile_start = 0; k_tile_start < N;) {
+    0.00 :   402aae: mov    0x8(%rsp),%eax
+    0.00 :   402ab2: mov    %edi,%ebx
+    0.00 :   402ab4: cmp    %edi,%eax
+    0.00 :   402ab6: jle    402ad5 <compute_XtX+0x3e5>
+         :            int rows_in_tile = N - k_tile_start;
+    0.00 :   402ab8: mov    %eax,%ecx
+    0.00 :   402aba: sub    %ebx,%ecx
+         :            if (rows_in_tile > tile_rows) {
+    0.00 :   402abc: mov    $0x10,%esi
+    0.00 :   402ac1: cmp    %esi,%ecx
+    0.00 :   402ac3: cmovg  %esi,%ecx
+         :            const int k_tile_end = k_tile_start + rows_in_tile;
+    0.00 :   402ac6: mov    %ebx,0x1c(%rsp)
+    0.00 :   402aca: add    %ecx,%ebx
+    0.00 :   402acc: mov    %ebx,0x54(%rsp)
+    0.00 :   402ad0: jmp    4027a5 <compute_XtX+0xb5>
+    0.00 :   402ad5: mov    0xc(%rsp),%r14d
+    0.00 :   402ada: vzeroupper
+         :            }
+         :            }
+         :            k_tile_start = k_tile_end;
+         :            }
+         :
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   402add: cmp    $0x1,%r14d
+    0.00 :   402ae1: jle    402b32 <compute_XtX+0x442>
+         :            for (int j = i + 1; j < p; ++j) {
+    0.00 :   402ae3: mov    0x60(%rsp),%rax
+    0.00 :   402ae8: mov    %r14d,%r9d
+    0.00 :   402aeb: lea    0x0(,%rax,8),%rsi
+    0.00 :   402af3: lea    0x8(,%rax,8),%r10
+    0.00 :   402afb: mov    0x68(%rsp),%rax
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   402b00: mov    $0x1,%edi
+    0.00 :   402b05: lea    (%rax,%rsi,1),%r8
+    0.00 :   402b09: mov    %r8,%rcx
+    0.00 :   402b0c: mov    %rdi,%rdx
+    0.00 :   402b0f: nop
+         :            XtX[j * p + i] = XtX[i * p + j];
+    0.00 :   402b10: vmovsd (%rax,%rdx,8),%xmm0
+         :            for (int j = i + 1; j < p; ++j) {
+    0.00 :   402b15: inc    %rdx
+         :            XtX[j * p + i] = XtX[i * p + j];
+    0.00 :   402b18: vmovsd %xmm0,(%rcx)
+         :            for (int j = i + 1; j < p; ++j) {
+    0.00 :   402b1c: add    %rsi,%rcx
+    0.00 :   402b1f: cmp    %edx,%r14d
+    0.00 :   402b22: jg     402b10 <compute_XtX+0x420>
+    0.00 :   402b24: inc    %rdi
+    0.00 :   402b27: add    %r10,%r8
+    0.00 :   402b2a: add    %rsi,%rax
+    0.00 :   402b2d: cmp    %rdi,%r9
+    0.00 :   402b30: jne    402b09 <compute_XtX+0x419>
+         :            }
+         :            }
+         :            }
+    0.00 :   402b32: lea    -0x28(%rbp),%rsp
+    0.00 :   402b36: pop    %rbx
+    0.00 :   402b37: pop    %r12
+    0.00 :   402b39: pop    %r13
+    0.00 :   402b3b: pop    %r14
+    0.00 :   402b3d: pop    %r15
+    0.00 :   402b3f: pop    %rbp
+    0.00 :   402b40: ret

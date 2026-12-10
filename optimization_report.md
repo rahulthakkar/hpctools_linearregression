@@ -175,3 +175,66 @@ I comapred loop-order change version and the 16-row tiled version on FT3 using t
 | ICX | `-O3` + fast math | 2,000 | 2,000 | 2,543.96 | 1,900.65 | 1.34x |
 
 Tiling improved total time in all 18 settings. The largest improvement was for 50,000 observations and 300 predictors problem, where it sped up the loop-order version by 2.82x to 3.11x. All runs met the `1e-5` coefficient tolerance.
+
+## Vector instructions in the tiled version
+
+I used `perf annotate` to inspect `compute_XtX` in the tiled GCC `-O3` run with 50,000 observations and 300 predictors. This is the sampled part of the inner update. [Full annotation](vector-tiled.txt)
+
+```text
+         :            XtX[i * p + j] += xi * X[k * p + j];
+    2.48 :   402520: vmulpd (%rsi,%rax,1),%ymm2,%ymm0
+   39.03 :   402525: vaddpd (%rdi,%rax,1),%ymm0,%ymm0
+    6.63 :   40252a: vmovupd %ymm0,(%rdi,%rax,1)
+         :            for (int j = i; j < p; ++j) {
+    1.13 :   40252f: add    $0x20,%rax
+```
+
+The sampled loop used 256-bit packed vectors. `vmulpd` and `vaddpd` operate on four doubles in a `ymm` register as separate multiply and add instructions. The loop advances by 32 bytes on each iteration.
+
+I added `-mprefer-vector-width=512` to favor wider vectors and `-ffp-contract=fast` to allow a fused multiply-add. The new GCC profile shows a packed FMA on eight doubles in a `zmm` register, followed by a 64-byte step. [Full 512-bit FMA annotation](vector-512-fma.txt)
+
+```text
+         :            XtX[i * p + j] += xi * X[k * p + j];
+   15.60 :   402948: vmovupd (%rcx,%rdi,1),%zmm0
+   16.31 :   40294f: vfmadd213pd (%rsi,%rdi,1),%zmm2,%zmm0
+   24.42 :   402956: vmovupd %zmm0,(%rsi,%rdi,1)
+         :            for (int j = i; j < p; ++j) {
+    0.04 :   40295d: add    $0x40,%rdi
+```
+
+## Compare the compiler flags
+
+I rebuilt the same tiled source with the previous and new flags on FT3. I took one timing per version and setting. Speedup is the previous time divided by the time with the new flags.
+
+| Compiler | New host and vector options | Fast-math build |
+| --- | --- | --- |
+| GCC | `-march=native -mprefer-vector-width=512 -ffp-contract=fast` | `-O3 -ffast-math` |
+| ICC | `-xHost -qopt-zmm-usage=high` | `-Ofast` |
+| ICX | `-xHost -mprefer-vector-width=512 -ffp-contract=fast` | `-Ofast` |
+
+The plain builds use `-O3`. The plain ICX build also uses `-fp-model=precise`, since this ICX release enables fast math by default. The timings compare the flag sets as a whole.
+
+| Compiler | Mode | N | p | Previous flags (ms) | New flags (ms) | Speedup |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| GCC | `-O3` | 20,000 | 50 | 12.51 | 18.46 | 0.68x |
+| GCC | `-O3` | 50,000 | 300 | 562.32 | 873.16 | 0.64x |
+| GCC | `-O3` | 2,000 | 2,000 | 3,256.69 | 3,668.39 | 0.89x |
+| GCC | `-O3` + fast math | 20,000 | 50 | 11.94 | 18.37 | 0.65x |
+| GCC | `-O3` + fast math | 50,000 | 300 | 545.25 | 869.65 | 0.63x |
+| GCC | `-O3` + fast math | 2,000 | 2,000 | 2,455.80 | 2,748.91 | 0.89x |
+| ICC | `-O3` | 20,000 | 50 | 13.77 | 18.60 | 0.74x |
+| ICC | `-O3` | 50,000 | 300 | 550.76 | 607.00 | 0.91x |
+| ICC | `-O3` | 2,000 | 2,000 | 2,959.09 | 1,734.80 | 1.71x |
+| ICC | `-O3` + fast math | 20,000 | 50 | 12.83 | 18.44 | 0.70x |
+| ICC | `-O3` + fast math | 50,000 | 300 | 597.85 | 605.05 | 0.99x |
+| ICC | `-O3` + fast math | 2,000 | 2,000 | 1,912.19 | 1,902.01 | 1.01x |
+| ICX | `-O3` | 20,000 | 50 | 13.86 | 13.77 | 1.01x |
+| ICX | `-O3` | 50,000 | 300 | 552.47 | 712.57 | 0.78x |
+| ICX | `-O3` | 2,000 | 2,000 | 1,900.56 | 5,575.06 | 0.34x |
+| ICX | `-O3` + fast math | 20,000 | 50 | 13.01 | 14.51 | 0.90x |
+| ICX | `-O3` + fast math | 50,000 | 300 | 551.19 | 729.13 | 0.76x |
+| ICX | `-O3` + fast math | 2,000 | 2,000 | 1,935.27 | 3,223.78 | 0.60x |
+
+The new flags lowered total time in 3 of the 18 settings. The largest gain was plain ICC on the square case, where solver time fell from 2.06 s to 1.01 s. For plain GCC on the 50,000-observation case, the 512-bit FMA build increased `XᵀX` time from 509 ms to 818 ms. All runs met the `1e-5` coefficient tolerance.
+
+I also tried enabling FMA alone (`-ffp-contract=fast` for GCC and ICX, `-fma` for ICC) and kept the original tiled flags because the gains were small and several runs took longer.

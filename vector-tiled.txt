@@ -1,0 +1,325 @@
+ Percent |	Source code & Disassembly of linreg-gcc-plain for cycles:u (1855 samples, percent: local period)
+----------------------------------------------------------------------------------------------------------------
+         :
+         :
+         :
+         :            Disassembly of section .text:
+         :
+         :            00000000004022b0 <compute_XtX>:
+         :            compute_XtX():
+         :            * Reuse a block of observations across all output rows.
+         :            * ---------------------------------------------------------------------- */
+         :            void compute_XtX(const double X[], double XtX[], int N, int p) {
+         :            const int block_rows = 16;
+         :
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   4022b0: test   %ecx,%ecx
+    0.00 :   4022b2: jle    402671 <compute_XtX+0x3c1>
+         :            void compute_XtX(const double X[], double XtX[], int N, int p) {
+    0.00 :   4022b8: push   %rbp
+    0.00 :   4022b9: movslq %ecx,%rax
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   4022bc: xor    %r8d,%r8d
+         :            void compute_XtX(const double X[], double XtX[], int N, int p) {
+    0.00 :   4022bf: mov    %rsp,%rbp
+    0.00 :   4022c2: push   %r15
+    0.00 :   4022c4: mov    %rdi,%r11
+    0.00 :   4022c7: push   %r14
+    0.00 :   4022c9: mov    %ecx,%r14d
+         :            for (int j = i; j < p; ++j) {
+         :            XtX[i * p + j] = 0.0;
+    0.00 :   4022cc: mov    %r14d,%r15d
+         :            void compute_XtX(const double X[], double XtX[], int N, int p) {
+    0.00 :   4022cf: push   %r13
+    0.00 :   4022d1: mov    %rsi,%rcx
+    0.00 :   4022d4: lea    0x8(,%rax,8),%r13
+    0.00 :   4022dc: push   %r12
+    0.00 :   4022de: lea    -0x1(%r14),%r12d
+         :            XtX[i * p + j] = 0.0;
+    0.00 :   4022e2: mov    %r8d,%r14d
+         :            void compute_XtX(const double X[], double XtX[], int N, int p) {
+    0.00 :   4022e5: push   %rbx
+         :            XtX[i * p + j] = 0.0;
+    0.00 :   4022e6: mov    $0x8,%ebx
+         :            void compute_XtX(const double X[], double XtX[], int N, int p) {
+    0.00 :   4022eb: and    $0xffffffffffffffe0,%rsp
+    0.00 :   4022ef: add    $0xffffffffffffff80,%rsp
+    0.00 :   4022f3: mov    %rax,0x60(%rsp)
+         :            XtX[i * p + j] = 0.0;
+    0.00 :   4022f8: mov    %rsi,0x78(%rsp)
+    0.00 :   4022fd: mov    %edx,0x70(%rsp)
+    0.00 :   402301: mov    %r12d,%eax
+    0.00 :   402304: sub    %r14d,%eax
+    0.00 :   402307: lea    0x8(,%rax,8),%rdx
+    0.00 :   40230f: cmp    %r14d,%r15d
+    0.00 :   402312: cmovle %rbx,%rdx
+    0.00 :   402316: mov    %rcx,%rdi
+    0.00 :   402319: xor    %esi,%esi
+    0.00 :   40231b: mov    %r11,0x68(%rsp)
+    0.00 :   402320: call   400940 <memset@plt>
+    0.00 :   402325: mov    %rax,%rcx
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   402328: mov    %r14d,0x24(%rsp)
+    0.00 :   40232d: inc    %r14d
+    0.00 :   402330: add    %r13,%rcx
+    0.00 :   402333: cmp    %r14d,%r15d
+    0.00 :   402336: mov    0x68(%rsp),%r11
+    0.00 :   40233b: jne    402301 <compute_XtX+0x51>
+         :            }
+         :            }
+         :
+         :            for (int first = 0; first < N;) {
+    0.00 :   40233d: mov    0x70(%rsp),%edx
+    0.00 :   402341: mov    %r14d,%r8d
+    0.00 :   402344: mov    %r15d,%r14d
+    0.00 :   402347: mov    0x78(%rsp),%r15
+    0.00 :   40234c: test   %edx,%edx
+    0.00 :   40234e: jle    402608 <compute_XtX+0x358>
+    0.00 :   402354: mov    0x60(%rsp),%rax
+    0.00 :   402359: mov    %r14d,0x10(%rsp)
+    0.00 :   40235e: shl    $0x3,%rax
+    0.00 :   402362: mov    %rax,0x58(%rsp)
+         :            int rows = N - first;
+         :            if (rows > block_rows) {
+    0.00 :   402367: mov    $0x10,%eax
+    0.00 :   40236c: cmp    %eax,%edx
+    0.00 :   40236e: cmovle %edx,%eax
+    0.00 :   402371: mov    %r11,%r14
+    0.00 :   402374: mov    %eax,0x68(%rsp)
+         :            for (int first = 0; first < N;) {
+    0.00 :   402378: xor    %r12d,%r12d
+    0.00 :   40237b: mov    %r12d,%eax
+    0.00 :   40237e: imul   %r8d,%eax
+         :            rows = block_rows;
+         :            }
+         :            const int last = first + rows;
+         :
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   402382: movl   $0x0,0x34(%rsp)
+    0.00 :   40238a: xor    %edi,%edi
+    0.00 :   40238c: movslq %eax,%r13
+    0.00 :   40238f: lea    0x0(,%r13,8),%rsi
+    0.00 :   402397: mov    %eax,0x20(%rsp)
+    0.00 :   40239b: lea    (%r14,%rsi,1),%rax
+    0.00 :   40239f: mov    %rax,0x18(%rsp)
+    0.00 :   4023a4: mov    %r8d,0x30(%rsp)
+    0.00 :   4023a9: movq   $0x0,0x70(%rsp)
+    0.00 :   4023b2: mov    %edi,0x78(%rsp)
+    0.00 :   4023b6: mov    %r12d,0x14(%rsp)
+    0.00 :   4023bb: mov    %edx,0xc(%rsp)
+    0.00 :   4023bf: mov    0x34(%rsp),%r11d
+         :            for (int k = first; k < last; ++k) {
+    0.00 :   4023c4: mov    0x30(%rsp),%ecx
+    0.00 :   4023c8: add    %r14,%rsi
+    0.00 :   4023cb: cmp    $0x1,%ecx
+    0.00 :   4023ce: setne  %dl
+    0.00 :   4023d1: cmp    %r11d,%r8d
+    0.00 :   4023d4: setg   %al
+    0.00 :   4023d7: and    %eax,%edx
+    0.00 :   4023d9: mov    0x70(%rsp),%rbx
+    0.00 :   4023de: movslq 0x78(%rsp),%rax
+    0.00 :   4023e3: kmovb  %edx,%k0
+    0.00 :   4023e7: add    %rax,%rbx
+    0.00 :   4023ea: mov    %rbx,0x50(%rsp)
+    0.00 :   4023ef: cmp    %r11d,%r8d
+    0.00 :   4023f2: lea    (%r15,%rbx,8),%rdi
+    0.00 :   4023f6: mov    $0x1,%ebx
+    0.32 :   4023fb: cmovg  %ecx,%ebx
+    0.00 :   4023fe: dec    %ecx
+    0.00 :   402400: mov    %ecx,%edx
+    0.00 :   402402: cmp    %r11d,%r8d
+    0.05 :   402405: mov    %ecx,0x30(%rsp)
+    0.00 :   402409: setle  %cl
+    0.00 :   40240c: cmp    $0x2,%edx
+    0.00 :   40240f: setbe  %dl
+    0.11 :   402412: mov    %ebx,%r9d
+    0.00 :   402415: or     %edx,%ecx
+    0.00 :   402417: and    $0x3,%r9d
+    0.00 :   40241b: mov    %ebx,%edx
+    0.11 :   40241d: mov    %ebx,0x40(%rsp)
+    0.00 :   402421: shr    $0x2,%edx
+    0.00 :   402424: and    $0xfffffffc,%ebx
+    0.00 :   402427: mov    %r9d,0x44(%rsp)
+    0.00 :   40242c: mov    %r13,0x28(%rsp)
+    0.00 :   402431: shl    $0x5,%rdx
+    0.00 :   402435: mov    %ebx,0x3c(%rsp)
+    0.00 :   402439: kmovb  %ecx,%k1
+    0.05 :   40243d: add    %r11d,%ebx
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   402440: mov    0x18(%rsp),%rcx
+    0.00 :   402445: mov    0x20(%rsp),%r10d
+    0.00 :   40244a: mov    0x14(%rsp),%r11d
+    0.11 :   40244f: mov    %rdx,0x48(%rsp)
+    0.00 :   402454: mov    %ebx,0x38(%rsp)
+    0.00 :   402458: lea    (%r15,%rax,8),%rdx
+    0.00 :   40245c: mov    %r13,%rbx
+    0.00 :   40245f: nop
+         :            const double xi = X[k * p + i];
+    0.05 :   402460: vmovsd (%rsi),%xmm1
+         :            for (int j = i; j < p; ++j) {
+    0.00 :   402464: kortestb %k0,%k0
+    0.00 :   402468: je     4025c0 <compute_XtX+0x310>
+    1.02 :   40246e: lea    0x8(%rsi),%rax
+    0.00 :   402472: mov    %rdi,%r9
+    0.00 :   402475: sub    %rax,%r9
+         :            const double xi = X[k * p + i];
+    0.00 :   402478: mov    0x70(%rsp),%rax
+    0.00 :   40247d: cmp    $0x10,%r9
+    1.35 :   402481: ja     402500 <compute_XtX+0x250>
+    0.00 :   402483: nopl   0x0(%rax,%rax,1)
+         :            XtX[i * p + j] += xi * X[k * p + j];
+    0.00 :   402488: vmulsd (%rcx,%rax,8),%xmm1,%xmm0
+    0.00 :   40248d: vaddsd (%rdx,%rax,8),%xmm0,%xmm0
+    0.00 :   402492: vmovsd %xmm0,(%rdx,%rax,8)
+         :            for (int j = i; j < p; ++j) {
+    0.00 :   402497: inc    %rax
+    0.00 :   40249a: cmp    %eax,%r8d
+    0.00 :   40249d: jg     402488 <compute_XtX+0x1d8>
+    0.00 :   40249f: nop
+         :            for (int k = first; k < last; ++k) {
+    0.00 :   4024a0: mov    0x58(%rsp),%rax
+    0.00 :   4024a5: inc    %r11d
+    0.00 :   4024a8: add    %rax,%rsi
+    1.02 :   4024ab: add    %rax,%rcx
+    0.00 :   4024ae: mov    0x60(%rsp),%rax
+    0.00 :   4024b3: add    %r8d,%r10d
+    0.00 :   4024b6: add    %rax,%rbx
+    0.16 :   4024b9: cmp    %r11d,0x68(%rsp)
+    1.08 :   4024be: jne    402460 <compute_XtX+0x1b0>
+    0.00 :   4024c0: mov    0x28(%rsp),%r13
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   4024c5: mov    0x34(%rsp),%ebx
+    0.11 :   4024c9: incq   0x70(%rsp)
+    0.00 :   4024ce: add    %r8d,0x78(%rsp)
+    0.00 :   4024d3: lea    0x1(%rbx),%eax
+    0.00 :   4024d6: inc    %r13
+    0.00 :   4024d9: cmp    %ebx,0x24(%rsp)
+    0.00 :   4024dd: je     4025d6 <compute_XtX+0x326>
+    0.00 :   4024e3: mov    %eax,0x34(%rsp)
+    0.00 :   4024e7: lea    0x0(,%r13,8),%rsi
+    0.00 :   4024ef: mov    %eax,%r11d
+    0.00 :   4024f2: jmp    4023c4 <compute_XtX+0x114>
+    0.00 :   4024f7: nopw   0x0(%rax,%rax,1)
+    0.00 :   402500: kortestb %k1,%k1
+    0.05 :   402504: jne    4025ca <compute_XtX+0x31a>
+         :            const double xi = X[k * p + i];
+    0.00 :   40250a: mov    0x48(%rsp),%r9
+    0.65 :   40250f: vbroadcastsd %xmm1,%ymm2
+    0.00 :   402514: xor    %eax,%eax
+    0.00 :   402516: cs nopw 0x0(%rax,%rax,1)
+         :            XtX[i * p + j] += xi * X[k * p + j];
+    2.48 :   402520: vmulpd (%rsi,%rax,1),%ymm2,%ymm0
+   39.03 :   402525: vaddpd (%rdi,%rax,1),%ymm0,%ymm0
+    6.63 :   40252a: vmovupd %ymm0,(%rdi,%rax,1)
+         :            for (int j = i; j < p; ++j) {
+    1.13 :   40252f: add    $0x20,%rax
+    0.00 :   402533: cmp    %rax,%r9
+   37.35 :   402536: jne    402520 <compute_XtX+0x270>
+    0.92 :   402538: mov    0x44(%rsp),%eax
+    0.22 :   40253c: test   %eax,%eax
+    0.32 :   40253e: je     4024a0 <compute_XtX+0x1f0>
+         :            XtX[i * p + j] += xi * X[k * p + j];
+    0.00 :   402544: mov    0x3c(%rsp),%r9d
+    0.00 :   402549: mov    0x38(%rsp),%eax
+    0.43 :   40254d: mov    0x40(%rsp),%r12d
+    0.22 :   402552: sub    %r9d,%r12d
+    0.00 :   402555: cmp    $0x1,%r12d
+    0.32 :   402559: je     402591 <compute_XtX+0x2e1>
+    0.00 :   40255b: mov    0x50(%rsp),%r13
+    0.49 :   402560: vmovddup %xmm1,%xmm0
+    0.11 :   402564: add    %r9,%r13
+    0.00 :   402567: add    %rbx,%r9
+    0.54 :   40256a: vmulpd (%r14,%r9,8),%xmm0,%xmm0
+    0.05 :   402570: lea    (%r15,%r13,8),%r13
+    0.22 :   402574: vaddpd 0x0(%r13),%xmm0,%xmm0
+    0.05 :   40257a: vmovupd %xmm0,0x0(%r13)
+         :            for (int j = i; j < p; ++j) {
+    0.11 :   402580: test   $0x1,%r12b
+    0.32 :   402584: je     4024a0 <compute_XtX+0x1f0>
+    0.05 :   40258a: and    $0xfffffffe,%r12d
+    0.00 :   40258e: add    %r12d,%eax
+         :            XtX[i * p + j] += xi * X[k * p + j];
+    0.11 :   402591: mov    0x78(%rsp),%r9d
+    0.27 :   402596: add    %eax,%r9d
+    0.00 :   402599: add    %r10d,%eax
+    0.38 :   40259c: cltq
+    0.70 :   40259e: vmulsd (%r14,%rax,8),%xmm1,%xmm1
+    0.00 :   4025a4: movslq %r9d,%r9
+    0.22 :   4025a7: lea    (%r15,%r9,8),%r9
+    0.05 :   4025ab: vaddsd (%r9),%xmm1,%xmm1
+    0.32 :   4025b0: vmovsd %xmm1,(%r9)
+         :            for (int j = i; j < p; ++j) {
+    0.65 :   4025b5: jmp    4024a0 <compute_XtX+0x1f0>
+    0.00 :   4025ba: nopw   0x0(%rax,%rax,1)
+         :            const double xi = X[k * p + i];
+    0.00 :   4025c0: mov    0x70(%rsp),%rax
+    0.00 :   4025c5: jmp    402488 <compute_XtX+0x1d8>
+    0.00 :   4025ca: mov    0x34(%rsp),%eax
+    0.00 :   4025ce: xor    %r9d,%r9d
+    0.00 :   4025d1: jmp    40254d <compute_XtX+0x29d>
+         :            for (int first = 0; first < N;) {
+    0.00 :   4025d6: mov    0xc(%rsp),%edx
+    0.00 :   4025da: cmp    %edx,0x68(%rsp)
+    0.00 :   4025de: jge    402600 <compute_XtX+0x350>
+         :            int rows = N - first;
+    0.00 :   4025e0: mov    0x68(%rsp),%ebx
+    0.00 :   4025e4: mov    %edx,%eax
+    0.00 :   4025e6: sub    %ebx,%eax
+         :            if (rows > block_rows) {
+    0.00 :   4025e8: mov    $0x10,%ecx
+    0.00 :   4025ed: cmp    %ecx,%eax
+    0.00 :   4025ef: cmovg  %ecx,%eax
+         :            const int last = first + rows;
+    0.00 :   4025f2: mov    %ebx,%r12d
+    0.00 :   4025f5: add    %ebx,%eax
+    0.00 :   4025f7: mov    %eax,0x68(%rsp)
+    0.00 :   4025fb: jmp    40237b <compute_XtX+0xcb>
+    0.00 :   402600: mov    0x10(%rsp),%r14d
+    0.00 :   402605: vzeroupper
+         :            }
+         :            }
+         :            first = last;
+         :            }
+         :
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   402608: cmp    $0x1,%r14d
+    0.00 :   40260c: jle    402662 <compute_XtX+0x3b2>
+         :            for (int j = i + 1; j < p; ++j) {
+    0.00 :   40260e: mov    0x60(%rsp),%rax
+    0.00 :   402613: mov    %r14d,%r9d
+    0.00 :   402616: lea    0x0(,%rax,8),%rsi
+    0.00 :   40261e: lea    0x8(,%rax,8),%r10
+    0.00 :   402626: lea    (%r15,%rsi,1),%r8
+    0.00 :   40262a: mov    %r15,%rax
+         :            for (int i = 0; i < p; ++i) {
+    0.00 :   40262d: mov    $0x1,%edi
+    0.00 :   402632: mov    %r8,%rcx
+    0.00 :   402635: mov    %rdi,%rdx
+    0.00 :   402638: nopl   0x0(%rax,%rax,1)
+         :            XtX[j * p + i] = XtX[i * p + j];
+    0.05 :   402640: vmovsd (%rax,%rdx,8),%xmm0
+         :            for (int j = i + 1; j < p; ++j) {
+    0.00 :   402645: inc    %rdx
+         :            XtX[j * p + i] = XtX[i * p + j];
+    0.00 :   402648: vmovsd %xmm0,(%rcx)
+         :            for (int j = i + 1; j < p; ++j) {
+    0.00 :   40264c: add    %rsi,%rcx
+    0.00 :   40264f: cmp    %edx,%r14d
+    0.00 :   402652: jg     402640 <compute_XtX+0x390>
+    0.00 :   402654: inc    %rdi
+    0.00 :   402657: add    %r10,%r8
+    0.00 :   40265a: add    %rsi,%rax
+    0.00 :   40265d: cmp    %rdi,%r9
+    0.00 :   402660: jne    402632 <compute_XtX+0x382>
+         :            }
+         :            }
+         :            }
+    0.00 :   402662: lea    -0x28(%rbp),%rsp
+    0.00 :   402666: pop    %rbx
+    0.00 :   402667: pop    %r12
+    0.00 :   402669: pop    %r13
+    0.00 :   40266b: pop    %r14
+    0.00 :   40266d: pop    %r15
+    0.00 :   40266f: pop    %rbp
+    0.00 :   402670: ret
+    0.00 :   402671: ret
