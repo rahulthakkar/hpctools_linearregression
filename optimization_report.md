@@ -352,3 +352,53 @@ I timed each version once under the same 18 settings. Speedup is based on total 
 | ICX | `-O3` + fast math | (2,000, 2,000) | 7.45 to 2.29 | 1,923.48 | 1,889.49 | 1.02x |
 
 For 50,000 observations and 300 predictors, the `Xᵀy` speedup was 5.3x to 6.1x for GCC and ICX. ICC's original `Xᵀy` time stayed about the same. All runs passed the `1e-5` coefficient tolerance.
+
+## Tile the output of `XᵀX`
+
+I kept the 16-observation tiles and added 32×32 tiles over the rows and columns of `XᵀX`. The loop order is `i_tile, j_tile, k_tile, i, k, j`, so each output tile can stay in cache while accumulating across the observations. The inner `j` loop still visits adjacent entries, and the code computes the upper triangle before copying it to the lower triangle.
+
+I checked the square case first with GCC `-O3 -march=native`. The previous version cycles through the whole upper triangle for each observation tile. 
+```bash
+perf stat -e L1-dcache-loads,L1-dcache-load-misses,LLC-loads,LLC-load-misses ./observation-tiles 2000 2000 42 0
+perf stat -e L1-dcache-loads,L1-dcache-load-misses,LLC-loads,LLC-load-misses ./output-tiles 2000 2000 42 0
+```
+
+| Measure | Observation tiles | 32×32 output tiles |
+| --- | ---: | ---: |
+| L1 data loads | 4,940,491,645 | 5,486,854,187 |
+| L1 data load misses | 854,848,390 | 394,893,729 |
+| L1 data load miss rate | 17.30% | 7.20% |
+| L3 loads | 38,822,156 | 55,690,057 |
+| L3 load misses | 9,839,186 | 10,903,865 |
+| L3 load miss rate | 25.34% | 19.58% |
+| `XᵀX` time (ms) | 1,228.04 | 1,036.32 |
+| Total solution time (ms) | 2,481.57 | 2,286.40 |
+
+The cache counts cover the full process. L1 loads increased by 11% and L1 misses fell by about 54%. L3 loads grew faster than L3 misses, so the L3 miss rate fell while the miss count rose. In this run, `XᵀX` took about 16% less time and the total speedup was 1.09x.
+
+I then timed each version once under the same 18 settings. Speedup is based on total solution time.
+
+| Compiler | Mode | N | p | Observation tiles (ms) | Output tiles (ms) | Speedup |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| GCC | `-O3` | 20,000 | 50 | 9.48 | 12.53 | 0.76x |
+| GCC | `-O3` | 50,000 | 300 | 513.64 | 781.66 | 0.66x |
+| GCC | `-O3` | 2,000 | 2,000 | 2,527.82 | 2,313.23 | 1.09x |
+| GCC | `-O3` + fast math | 20,000 | 50 | 9.85 | 11.30 | 0.87x |
+| GCC | `-O3` + fast math | 50,000 | 300 | 493.69 | 756.49 | 0.65x |
+| GCC | `-O3` + fast math | 2,000 | 2,000 | 2,440.30 | 2,274.07 | 1.07x |
+| ICC | `-O3` | 20,000 | 50 | 7.45 | 13.37 | 0.56x |
+| ICC | `-O3` | 50,000 | 300 | 455.66 | 962.29 | 0.47x |
+| ICC | `-O3` | 2,000 | 2,000 | 1,895.64 | 2,248.15 | 0.84x |
+| ICC | `-O3` + fast math | 20,000 | 50 | 7.66 | 12.84 | 0.60x |
+| ICC | `-O3` + fast math | 50,000 | 300 | 456.04 | 941.87 | 0.48x |
+| ICC | `-O3` + fast math | 2,000 | 2,000 | 1,884.00 | 2,510.97 | 0.75x |
+| ICX | `-O3` | 20,000 | 50 | 10.57 | 13.71 | 0.77x |
+| ICX | `-O3` | 50,000 | 300 | 501.87 | 977.58 | 0.51x |
+| ICX | `-O3` | 2,000 | 2,000 | 1,964.93 | 2,349.27 | 0.84x |
+| ICX | `-O3` + fast math | 20,000 | 50 | 11.37 | 16.03 | 0.71x |
+| ICX | `-O3` + fast math | 50,000 | 300 | 507.91 | 1,033.87 | 0.49x |
+| ICX | `-O3` + fast math | 2,000 | 2,000 | 1,951.75 | 2,399.05 | 0.81x |
+
+Output tiling improved the square case by 1.07x to 1.09x with GCC. The other 16 settings took longer.All runs met the `1e-5` coefficient tolerance.
+
+I kept observation-only tiling as the default in `compute_XtX` and moved the 32×32 version into `compute_XtX_output_tiled` for comparison.
